@@ -132,14 +132,37 @@ class ReplaceContentMarkdownCommand(BaseModel):
     allow_async: StrictBool | None = None
 
 
-class MarkdownInsertPositionRequest(BaseModel):
-    """Explicit insertion target for markdown insert_content."""
+class MarkdownInsertEdgePositionRequest(BaseModel):
+    """Insert markdown at the start or end of the page."""
 
     type: Literal["start", "end"]
 
 
+class MarkdownInsertAnchorPositionRequest(BaseModel):
+    """Insert markdown beside the block that ``anchor`` matches.
+
+    ``after_content`` inserts after the block where the anchor ends, at that
+    block's nesting level. ``before_content`` inserts before the block where
+    the anchor starts. Both require ``markdown_version="v2"``.
+    """
+
+    type: Literal["after_content", "before_content"]
+    anchor: str
+
+
+MarkdownInsertPositionRequest = (
+    MarkdownInsertEdgePositionRequest | MarkdownInsertAnchorPositionRequest
+)
+
+
 class InsertContentMarkdownRequest(BaseModel):
-    """Insert markdown content into a page."""
+    """Insert markdown content into a page.
+
+    ``after`` is the deprecated ellipsis selection (``"start text...end text"``).
+    Use ``position`` with ``after_content`` instead. The API still accepts
+    ``after`` on the current Notion-Version, and it cannot be combined with
+    ``position``.
+    """
 
     content: str
     position: MarkdownInsertPositionRequest | None = None
@@ -158,6 +181,18 @@ class InsertContentMarkdownCommand(BaseModel):
     type: Literal["insert_content"] = "insert_content"
     insert_content: InsertContentMarkdownRequest
     allow_async: StrictBool | None = None
+    markdown_version: Literal["v1", "v2"] | None = None
+
+    @model_validator(mode="after")
+    def validate_anchored_markdown_version(self) -> "InsertContentMarkdownCommand":
+        position = self.insert_content.position
+        if isinstance(position, MarkdownInsertAnchorPositionRequest) and (
+            self.markdown_version != "v2"
+        ):
+            raise ValueError(
+                "after_content and before_content positions require markdown_version 'v2'"
+            )
+        return self
 
 
 class ReplaceContentRangeMarkdownRequest(BaseModel):

@@ -127,6 +127,100 @@ class TestPageMarkdownCommands:
                 }
             )
 
+    def test_insert_content_serializes_after_content_position(self):
+        command = InsertContentMarkdownCommand(
+            markdown_version="v2",
+            insert_content={
+                "content": "- [ ] Send the launch email",
+                "position": {
+                    "type": "after_content",
+                    "anchor": "## Action items",
+                },
+            },
+        )
+
+        payload = command.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload == {
+            "type": "insert_content",
+            "markdown_version": "v2",
+            "insert_content": {
+                "content": "- [ ] Send the launch email",
+                "position": {
+                    "type": "after_content",
+                    "anchor": "## Action items",
+                },
+            },
+        }
+
+    def test_insert_content_serializes_before_content_position(self):
+        command = InsertContentMarkdownCommand(
+            markdown_version="v2",
+            insert_content={
+                "content": "## Context",
+                "position": {
+                    "type": "before_content",
+                    "anchor": "## Action items",
+                },
+            },
+        )
+
+        payload = command.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload["insert_content"]["position"] == {
+            "type": "before_content",
+            "anchor": "## Action items",
+        }
+        assert payload["markdown_version"] == "v2"
+
+    def test_anchored_insert_requires_markdown_version_v2(self):
+        with pytest.raises(ValueError, match="require markdown_version 'v2'"):
+            InsertContentMarkdownCommand(
+                insert_content={
+                    "content": "## Section",
+                    "position": {
+                        "type": "before_content",
+                        "anchor": "## Action items",
+                    },
+                }
+            )
+
+        with pytest.raises(ValueError, match="require markdown_version 'v2'"):
+            InsertContentMarkdownCommand(
+                markdown_version="v1",
+                insert_content={
+                    "content": "## Section",
+                    "position": {
+                        "type": "after_content",
+                        "anchor": "## Action items",
+                    },
+                },
+            )
+
+    def test_anchored_insert_rejects_missing_anchor(self):
+        with pytest.raises(ValueError):
+            InsertContentMarkdownCommand(
+                markdown_version="v2",
+                insert_content={
+                    "content": "## Section",
+                    "position": {"type": "after_content"},
+                },
+            )
+
+    def test_insert_content_still_serializes_deprecated_after(self):
+        command = InsertContentMarkdownCommand(
+            insert_content={
+                "content": "## Section",
+                "after": "Existing heading...closing line",
+            }
+        )
+
+        payload = command.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload["insert_content"]["after"] == "Existing heading...closing line"
+        assert "position" not in payload["insert_content"]
+        assert "markdown_version" not in payload
+
     def test_template_cannot_mix_with_children(self):
         with pytest.raises(ValueError, match="template cannot be used"):
             CreatePageParameters(
