@@ -256,9 +256,18 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
     print(markdown_page.markdown)
 ```
 
-To prepend or explicitly append markdown, use `InsertContentMarkdownCommand` with
-`insert_content.position` (`{"type": "start"}` or `{"type": "end"}`). Use either
-`position` or `after`, not both.
+To insert markdown without rewriting the page, use `InsertContentMarkdownCommand`.
+`insert_content.position` accepts `start`, `end`, `after_content`, and
+`before_content`. Omitting `position` appends at the end of the page.
+`after_content` inserts after the block where `anchor` ends, and `before_content`
+inserts before the block where `anchor` starts, both at that block's nesting level.
+Anchored positions require `markdown_version="v2"`. Copy `anchor` from
+`retrieve_markdown` in the same markdown version, including the block's leading
+syntax such as `## ` or `- `.
+
+The ellipsis parameter `insert_content.after` is deprecated. Use
+`position` with `after_content` instead. Do not send `after` and `position`
+together.
 
 ```python
 from notion_py_client.requests import InsertContentMarkdownCommand
@@ -267,10 +276,14 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
     await client.pages.update_markdown(
         page_id="page_abc123",
         command=InsertContentMarkdownCommand(
+            markdown_version="v2",
             insert_content={
-                "content": "## New opening section",
-                "position": {"type": "start"},
-            }
+                "content": "- [ ] Send the launch email",
+                "position": {
+                    "type": "after_content",
+                    "anchor": "## Action items",
+                },
+            },
         ),
     )
 ```
