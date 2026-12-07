@@ -57,8 +57,8 @@ class TestNotionAsyncClientDefaults:
     def test_default_version_tracks_latest_breaking_release(self):
         client = NotionAsyncClient(auth="test-token")
 
-        assert client.default_notion_version == "2026-03-11"
-        assert client._notion_version == "2026-03-11"
+        assert client.default_notion_version == "2026-12-01"
+        assert client._notion_version == "2026-12-01"
 
     def test_api_error_code_includes_gateway_timeout(self):
         assert APIErrorCode.GatewayTimeout == "gateway_timeout"
@@ -529,3 +529,82 @@ class TestMeetingNotesAPI:
         }
         assert isinstance(result.results[0], MeetingNotesBlock)
         assert result.results[0].parent["type"] == "agent_id"
+
+
+class TestListPropertyFilters:
+    """Test filter_properties query parameters on 2026-12-01 list endpoints."""
+
+    @pytest.mark.asyncio
+    async def test_search_sends_filter_properties_as_query(self):
+        client = NotionAsyncClient(auth="test-token")
+        captured: dict = {}
+
+        async def fake_request(*, path, method, query=None, body=None, auth=None, **kwargs):
+            captured["path"] = path
+            captured["method"] = method
+            captured["query"] = query
+            captured["body"] = body
+            return {
+                "object": "list",
+                "results": [],
+                "next_cursor": None,
+                "has_more": False,
+            }
+
+        client.request = fake_request  # type: ignore[method-assign]
+
+        await client.search(
+            {
+                "query": "launch",
+                "filter_properties": ["title", "Status"],
+                "page_size": 10,
+            }
+        )
+
+        assert captured["path"] == "search"
+        assert captured["query"] == {"filter_properties": ["title", "Status"]}
+        assert captured["body"] == {"query": "launch", "page_size": 10}
+
+    @pytest.mark.asyncio
+    async def test_data_source_query_sends_filter_properties_as_query(self):
+        client = NotionAsyncClient(auth="test-token")
+        captured: dict = {}
+
+        async def fake_request(*, path, method, query=None, body=None, auth=None, **kwargs):
+            captured["query"] = query
+            captured["body"] = body
+            return {
+                "object": "list",
+                "results": [],
+                "next_cursor": None,
+                "has_more": False,
+                "type": "page_or_data_source",
+            }
+
+        client.request = fake_request  # type: ignore[method-assign]
+
+        await client.dataSources.query(
+            data_source_id="ds_123",
+            filter={"property": "Status", "status": {"group_equals": "In progress"}},
+            filter_properties=["title", "Status"],
+            page_size=10,
+        )
+
+        assert captured["query"] == {"filter_properties": ["title", "Status"]}
+        assert captured["body"]["page_size"] == 10
+        assert "filter_properties" not in captured["body"]
+        assert captured["body"]["filter"]["status"]["group_equals"] == "In progress"
+
+
+class TestLegacyDatabaseQuery:
+    """databases.query stays unavailable for every version since 2025-09-03."""
+
+    @pytest.mark.asyncio
+    async def test_explicit_2026_03_11_still_rejects_databases_query(self):
+        client = NotionAsyncClient(
+            auth="test-token",
+            options={"notion_version": "2026-03-11"},
+        )
+
+        with pytest.raises(RuntimeError, match="dataSources.query"):
+            await client.databases.query({"database_id": "db_123"})

@@ -23,6 +23,7 @@ async def search(
 - `params.sort` (optional): Sort criteria
 - `params.start_cursor` (optional): Pagination cursor
 - `params.page_size` (optional): Results per page (max 100)
+- `params.filter_properties` (optional): Property names or IDs to return for page results, sent as repeated query parameters. On Notion-Version `2026-12-01`, omitting this returns only each page's title. Names that do not exist on a page are skipped. Data source results still include their full property schema
 
 **Returns**: `SearchResponse` with pages and databases
 

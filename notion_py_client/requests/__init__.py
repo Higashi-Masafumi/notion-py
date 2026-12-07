@@ -38,8 +38,6 @@ from .page_requests import (
     PageMarkdownCommand,
     ReplaceContentMarkdownCommand,
     ReplaceContentMarkdownRequest,
-    ReplaceContentRangeMarkdownCommand,
-    ReplaceContentRangeMarkdownRequest,
     UpdateContentMarkdownCommand,
     UpdateContentMarkdownRequest,
     UpdatePageParameters,
@@ -79,8 +77,6 @@ __all__ = [
     "MarkdownInsertPositionRequest",
     "InsertContentMarkdownRequest",
     "InsertContentMarkdownCommand",
-    "ReplaceContentRangeMarkdownRequest",
-    "ReplaceContentRangeMarkdownCommand",
     # Property requests
     "PropertyRequest",
     "TitlePropertyRequest",

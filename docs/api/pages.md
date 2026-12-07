@@ -184,6 +184,7 @@ async def move(
 
 - `params.page_id` (str): Page ID to move
 - `params.parent`: New parent — `{"type": "page_id", "page_id": ...}` or `{"type": "data_source_id", "data_source_id": ...}`
+- `params.missing_properties` (optional): `add` or `omit` when moving into a data source. `add` is the server default and adds supported properties that already have values when the connection can edit the destination schema. `omit` skips adding those properties
 
 **Returns**: Updated `NotionPage`
 
@@ -206,7 +207,7 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
 
 ### retrieve_markdown
 
-Retrieve page content as Notion-flavored Markdown.
+Retrieve page content as markdown. On Notion-Version `2026-12-01` the syntax is Notion-flavored Markdown (`v2`). `v1` is rejected.
 
 ```python
 async def retrieve_markdown(
@@ -257,8 +258,12 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
 ```
 
 To prepend or explicitly append markdown, use `InsertContentMarkdownCommand` with
-`insert_content.position` (`{"type": "start"}` or `{"type": "end"}`). Use either
-`position` or `after`, not both.
+`insert_content.position` (`{"type": "start"}` or `{"type": "end"}`). To insert
+next to an existing block, use `after_content` or `before_content` and an
+`anchor` copied from the start of that block, including its Markdown syntax.
+`after` is deprecated. On `2026-12-01` it is the same kind of anchor, and it
+cannot be combined with `position`. `replace_content_range` is rejected on
+this version; use `update_content`.
 
 ```python
 from notion_py_client.requests import InsertContentMarkdownCommand
@@ -268,8 +273,11 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
         page_id="page_abc123",
         command=InsertContentMarkdownCommand(
             insert_content={
-                "content": "## New opening section",
-                "position": {"type": "start"},
+                "content": "- [ ] Send the launch email",
+                "position": {
+                    "type": "after_content",
+                    "anchor": "## Action items",
+                },
             }
         ),
     )

@@ -5,6 +5,7 @@ import pytest
 from notion_py_client.requests.page_requests import (
     CreatePageParameters,
     InsertContentMarkdownCommand,
+    MovePageParameters,
     UpdatePageParameters,
 )
 
@@ -31,6 +32,21 @@ class TestUpdatePageParameters:
         assert payload["template"]["type"] == "default"
         assert payload["template"]["timezone"] == "Asia/Tokyo"
         assert payload["erase_content"] is True
+
+
+class TestMovePageParameters:
+    """Test move page parameters."""
+
+    def test_missing_properties_serializes(self):
+        params = MovePageParameters(
+            page_id="page_123",
+            parent={"type": "data_source_id", "data_source_id": "ds_123"},
+            missing_properties="omit",
+        )
+
+        payload = params.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload["missing_properties"] == "omit"
 
 
 class TestCreatePageParameters:
@@ -124,6 +140,42 @@ class TestPageMarkdownCommands:
                 insert_content={
                     "content": "## Section",
                     "position": {"type": "after_block"},
+                }
+            )
+
+    def test_insert_content_serializes_after_content_anchor(self):
+        command = InsertContentMarkdownCommand(
+            insert_content={
+                "content": "- [ ] Send the launch email",
+                "position": {
+                    "type": "after_content",
+                    "anchor": "## Action items",
+                },
+            }
+        )
+
+        payload = command.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload["insert_content"]["position"] == {
+            "type": "after_content",
+            "anchor": "## Action items",
+        }
+
+    def test_insert_content_requires_anchor_for_anchored_positions(self):
+        with pytest.raises(ValueError, match="anchor is required"):
+            InsertContentMarkdownCommand(
+                insert_content={
+                    "content": "## Section",
+                    "position": {"type": "before_content"},
+                }
+            )
+
+    def test_insert_content_rejects_anchor_on_edge_position(self):
+        with pytest.raises(ValueError, match="anchor is only valid"):
+            InsertContentMarkdownCommand(
+                insert_content={
+                    "content": "## Section",
+                    "position": {"type": "start", "anchor": "## Action items"},
                 }
             )
 

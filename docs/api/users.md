@@ -23,6 +23,7 @@ from notion_py_client import NotionAsyncClient
 
 async with NotionAsyncClient(auth="secret_xxx") as client:
     user = await client.users.retrieve(user_id="user_abc123")
+    # name is null when a person has no name. It is not their email or "Anonymous".
     print(f"Name: {user['name']}")
 ```
 

@@ -23,7 +23,10 @@ class PartialUser(BaseModel):
 class BaseFullUser(PartialUser):
     """共通のユーザー情報"""
 
-    name: StrictStr | None = Field(None, description="ユーザー名")
+    name: StrictStr | None = Field(
+        None,
+        description="ユーザー名。名前がない person は null で、メールアドレスや Anonymous にはならない",
+    )
     avatar_url: StrictStr | None = Field(None, description="アバターURL")
 
 

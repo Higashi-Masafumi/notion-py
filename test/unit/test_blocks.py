@@ -4,7 +4,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from notion_py_client.blocks import BlockObject
-from notion_py_client.blocks.layout_blocks import TabBlock
+from notion_py_client.blocks.layout_blocks import TableBlock, TabBlock
 from notion_py_client.blocks.special_blocks import MeetingNotesBlock
 from notion_py_client.blocks.text_blocks import Heading4Block, ParagraphBlock
 from notion_py_client.models.icon import IconType
@@ -157,6 +157,67 @@ class TestMeetingNotesBlocks:
         assert paragraph_result.paragraph.icon.type == IconType.ICON
         assert paragraph_result.paragraph.icon.icon is not None
         assert paragraph_result.paragraph.icon.icon.name == "bulb"
+
+
+class TestTableBlocks:
+    """Test read-only merged table cells."""
+
+    def test_parse_merged_cells(self):
+        data = {
+            "object": "block",
+            "id": "table_123",
+            "type": "table",
+            "created_time": "2026-12-02T10:00:00.000Z",
+            "last_edited_time": "2026-12-02T10:00:00.000Z",
+            "created_by": {"object": "user", "id": "user_123"},
+            "last_edited_by": {"object": "user", "id": "user_123"},
+            "parent": {"type": "page_id", "page_id": "page_123"},
+            "has_children": True,
+            "in_trash": False,
+            "table": {
+                "table_width": 3,
+                "has_column_header": False,
+                "has_row_header": False,
+                "merged_cells": [
+                    {
+                        "row_index": 0,
+                        "column_index": 0,
+                        "row_span": 1,
+                        "column_span": 3,
+                    }
+                ],
+            },
+        }
+
+        result = TypeAdapter(BlockObject).validate_python(data)
+
+        assert isinstance(result, TableBlock)
+        assert result.table.merged_cells[0].column_span == 3
+
+    def test_empty_merged_cells_are_valid(self):
+        data = {
+            "object": "block",
+            "id": "table_123",
+            "type": "table",
+            "created_time": "2026-12-02T10:00:00.000Z",
+            "last_edited_time": "2026-12-02T10:00:00.000Z",
+            "created_by": {"object": "user", "id": "user_123"},
+            "last_edited_by": {"object": "user", "id": "user_123"},
+            "parent": {"type": "page_id", "page_id": "page_123"},
+            "has_children": True,
+            "in_trash": False,
+            "table": {
+                "table_width": 2,
+                "has_column_header": True,
+                "has_row_header": False,
+                "merged_cells": [],
+            },
+        }
+
+        result = TypeAdapter(BlockObject).validate_python(data)
+
+        assert isinstance(result, TableBlock)
+        assert result.table.merged_cells == []
 
 
 class TestBlockChildrenAPI:

@@ -228,7 +228,10 @@ MultiSelectPropertyFilter = Union[
 
 
 class StatusFilterEquals(TypedDict):
-    """ステータスが等しい
+    """ステータスオプションが等しい。
+
+    Notion-Version ``2026-12-01`` ではグループ名には一致しない。グループは
+    ``group_equals`` を使う。
 
     Examples:
         ```python
@@ -245,9 +248,27 @@ class StatusFilterDoesNotEqual(TypedDict):
     does_not_equal: str | list[str]
 
 
-# Matches TypeScript: type StatusPropertyFilter = { equals: string } | { does_not_equal: string } | ExistencePropertyFilter
+class StatusFilterGroupEquals(TypedDict):
+    """ステータスグループが等しい。
+
+    Notion-Version ``2026-12-01`` では ``equals`` はオプション名だけに一致する。
+    グループ名は ``group_equals`` を使う。
+    """
+
+    group_equals: str | list[str]
+
+
+class StatusFilterGroupDoesNotEqual(TypedDict):
+    """ステータスグループが等しくない"""
+
+    group_does_not_equal: str | list[str]
+
+
+# Notion-Version 2026-12-01: equals matches option names only.
 StatusPropertyFilter = Union[
     StatusFilterEquals,
     StatusFilterDoesNotEqual,
+    StatusFilterGroupEquals,
+    StatusFilterGroupDoesNotEqual,
     ExistencePropertyFilter,
 ]

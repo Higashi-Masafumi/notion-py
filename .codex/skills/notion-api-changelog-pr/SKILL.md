@@ -30,9 +30,9 @@ Track the latest official Notion API changes, classify the impact on `notion-py`
 
 Current high-signal upstream baseline:
 
-- `2026-03-11` is a breaking API version.
-- The upgrade guide says to replace `after` with `position`, `archived` with `in_trash`, and `transcription` with `meeting_notes`.
-- The upgrade guide says `@notionhq/client` `v5.12.0` or later supports opt-in use of `2026-03-11`.
+- `2026-12-01` is the latest breaking API version. `2026-03-11` remains accepted by Notion, but this repo's default `Notion-Version` is `2026-12-01`.
+- The `2026-12-01` upgrade guide says lists return only the title without `filter_properties`, status `equals` matches option names only, markdown defaults to `v2` and rejects `v1`, `replace_content_range` is rejected, and `insert_content.after` is an `after_content` anchor.
+- `@notionhq/client` `v5.33.0` accepts `2026-12-01` without changing its own default. `v5.34.0` adds `oauth.exchangeToken`.
 
 ### 3. Scan the repo before deciding what to patch
 
@@ -84,7 +84,7 @@ Run the smallest meaningful set of checks first, then widen only if needed:
 
 Expect the scanner to flag these kinds of items when still missing:
 
-- `2026-03-11` compatibility changes as `auto-fix`
+- `2026-12-01` compatibility changes as `auto-fix`
 - `views` support as `report-only`
 
 ### 7. Publish only when the repo is safe
@@ -116,7 +116,7 @@ Scan `notion-py` for the highest-signal Notion API compatibility anchors and cla
 
 Use it to detect:
 
-- `2026-03-11` version support
+- `2026-12-01` version support
 - `after` vs `position`
 - `archived` vs `in_trash`
 - `transcription` vs `meeting_notes`

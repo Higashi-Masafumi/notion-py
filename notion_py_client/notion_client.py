@@ -31,6 +31,12 @@ from .api_types import (
     UpdateDatabaseParameters,
 )
 from .filters import FilterCondition
+from .oauth import (
+    ACCESS_TOKEN_TYPE,
+    JWT_BEARER_ASSERTION_TYPE,
+    TOKEN_EXCHANGE_GRANT,
+    build_oauth_client_assertion,
+)
 from .requests.page_requests import (
     CreatePageParameters,
     MovePageParameters,
@@ -297,7 +303,10 @@ class NotionAsyncClient:
     """
     公式JSクライアントの構成を踏襲した async Python クライアント。
 
-    Notion API 2026-03-11 を既定値として使用:
+    Notion API 2026-12-01 を既定値として使用:
+    - 検索とデータソースクエリは `filter_properties` がないとき title のみを返す
+    - ステータスの `equals` はオプション名のみに一致し、グループは `group_equals` を使う
+    - Markdown は Notion-flavored Markdown (`v2`) が既定。`v1` は拒否される
     - `position` による block/page の配置指定
     - `in_trash` への統一
     - `meeting_notes` ブロック名
@@ -323,7 +332,7 @@ class NotionAsyncClient:
     3. dataSources.retrieve()でスキーマを取得（旧databases.retrieve()のproperties部分）
     """
 
-    default_notion_version = "2026-03-11"
+    default_notion_version = "2026-12-01"
 
     def __init__(self, auth: str, options: ClientOptions | None = None):
         """
@@ -409,16 +418,20 @@ class NotionAsyncClient:
         form_data_params: dict[str, str | FileParam] | None = None,
         headers: dict[str, str] | None = None,
         auth: AuthParam | None = None,
+        omit_auth: bool = False,
     ) -> dict[str, Any]:
         url = f"{self._prefix_url}{path}"
         self._log(LogLevel.INFO, "request start", {"method": method, "path": path})
 
         # headers (優先順: std headers < auth headers < request headers)
         # 右側が優先されるため、標準→認証→呼び出し側の順で展開
+        # omit_auth は token exchange 用。client assertion が認証であり、
+        # Authorization を付けると invalid_client になる。
+        auth_headers = {} if omit_auth else self._auth_as_headers(auth)
         req_headers: dict[str, str] = {
             "Notion-Version": self._notion_version,
             "user-agent": self._user_agent,
-            **self._auth_as_headers(auth),
+            **auth_headers,
             **(headers or {}),
         }
 
@@ -515,8 +528,12 @@ class NotionAsyncClient:
         Search pages and databases
 
         Args:
-            params: 検索パラメータ（クエリ、フィルター、ソート）
+            params: 検索パラメータ（クエリ、フィルター、ソート、filter_properties）
             auth: 認証トークン（オプション）
+
+        `filter_properties` はクエリパラメータとして送る。Notion-Version
+        `2026-12-01` ではこれを省くと、各ページの `properties` は title のみになる。
+        データソースの検索結果は従来どおりスキーマ全体を返す。
 
         Examples:
             ```python
@@ -529,8 +546,17 @@ class NotionAsyncClient:
             })
             ```
         """
+        params_body = dict(params)
+        filter_properties = params_body.pop("filter_properties", None)
+        query = (
+            {"filter_properties": filter_properties} if filter_properties else None
+        )
         response = await self.request(
-            path="search", method="post", body=dict(params), auth=auth
+            path="search",
+            method="post",
+            query=query,
+            body=params_body,
+            auth=auth,
         )
         # dict を SearchResponse に変換
         from .responses.page import PartialPage
@@ -608,6 +634,50 @@ class NotionAsyncClient:
             method="post",
             body=body,
             auth={"client_id": client_id, "client_secret": client_secret},
+        )
+
+    async def oauth_exchange_token(
+        self,
+        *,
+        subject_token: str,
+        client_id: str,
+        private_key: str,
+        key_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Exchange an internal connection's API token.
+
+        Signs a ``private_key_jwt`` client assertion with ``private_key`` and
+        posts the token-exchange grant to ``oauth/token``. The request omits
+        ``Authorization``; the assertion is the client authentication.
+
+        Store ``access_token`` before calling the API with it. The previous
+        token remains valid until that first successful call. ``expires_in``
+        is omitted when the connection's tokens do not expire.
+
+        ``private_key`` is an unencrypted PKCS8 PEM key (``BEGIN PRIVATE KEY``)
+        using P-256 (ES256) or RSA of at least 2048 bits (RS256). ``key_id``
+        selects one of the connection's signing keys. Without it, Notion tries
+        each live key.
+        """
+        if not subject_token:
+            raise ValueError("subject_token is required")
+        assertion = build_oauth_client_assertion(
+            client_id=client_id,
+            private_key_pem=private_key,
+            key_id=key_id,
+        )
+        return await self.request(
+            path="oauth/token",
+            method="post",
+            body={
+                "grant_type": TOKEN_EXCHANGE_GRANT,
+                "subject_token": subject_token,
+                "subject_token_type": ACCESS_TOKEN_TYPE,
+                "client_assertion_type": JWT_BEARER_ASSERTION_TYPE,
+                "client_assertion": assertion,
+                "client_id": client_id,
+            },
+            omit_auth=True,
         )
 
 
@@ -905,12 +975,13 @@ class _DatabasesAPI:
         the request is forwarded to the legacy endpoint.
         """
         nv = self._c._notion_version
-        latest = self._c.default_notion_version
-        if nv >= latest:
+        # Removed in 2025-09-03. Do not compare against the client's default
+        # version: a newer default would otherwise send 2026-03-11 here.
+        if nv >= "2025-09-03":
             self._c._log(
                 LogLevel.WARN,
                 "databases.query is legacy; use dataSources.query instead",
-                {"notion_version": nv, "required": f"< {latest}"},
+                {"notion_version": nv, "required": "< 2025-09-03"},
             )
             raise RuntimeError(
                 "databases.query is not available for Notion-Version >= 2025-09-03."
@@ -1036,6 +1107,7 @@ class _DataSourcesAPI:
         sorts: list[DatabaseQuerySort] | None = None,
         start_cursor: str | None = None,
         page_size: int | None = None,
+        filter_properties: list[str] | None = None,
         auth: AuthParam | None = None,
     ) -> QueryDataSourceResponse:
         """
@@ -1074,6 +1146,10 @@ class _DataSourcesAPI:
                 - `[{"timestamp": "created_time", "direction": "descending"}]`
             start_cursor: ページネーション用カーソル
             page_size: 取得件数（最大100）
+            filter_properties: 返すページプロパティの名前または ID。
+                Notion-Version ``2026-12-01`` では省略時に title のみになる。
+                繰り返しクエリパラメータとして送る。スキーマにない名前は
+                ``validation_error`` になる。
             auth: 認証トークン（オプション）
 
         Returns:
@@ -1135,9 +1211,13 @@ class _DataSourcesAPI:
             },
             ["filter", "sorts", "start_cursor", "page_size"],
         )
+        query = (
+            {"filter_properties": filter_properties} if filter_properties else None
+        )
         response = await self._c.request(
             path=f"data_sources/{data_source_id}/query",
             method="post",
+            query=query,
             body=body,
             auth=auth,
         )

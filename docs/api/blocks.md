@@ -462,7 +462,15 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
     "table": {
         "table_width": 3,
         "has_column_header": true,
-        "has_row_header": false
+        "has_row_header": false,
+        "merged_cells": [
+            {
+                "row_index": 0,
+                "column_index": 0,
+                "row_span": 1,
+                "column_span": 3
+            }
+        ]
     }
 }
 

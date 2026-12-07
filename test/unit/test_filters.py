@@ -231,6 +231,23 @@ class TestPropertyFilterStatus:
 
         assert filter_dict["status"]["does_not_equal"] == ["Done", "Archived"]  # type: ignore
 
+    def test_group_equals_filter(self):
+        """Test status group operators."""
+        equals_filter: PropertyFilterStatus = {
+            "property": "Status",
+            "status": {"group_equals": "In progress"},
+        }
+        excluded_filter: PropertyFilterStatus = {
+            "property": "Status",
+            "status": {"group_does_not_equal": ["Complete", "To-do"]},
+        }
+
+        assert equals_filter["status"]["group_equals"] == "In progress"  # type: ignore
+        assert excluded_filter["status"]["group_does_not_equal"] == [  # type: ignore
+            "Complete",
+            "To-do",
+        ]
+
 
 class TestPropertyFilterDate:
     """Test PropertyFilterDate TypedDict."""
