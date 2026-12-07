@@ -128,6 +128,10 @@ filter = {"property": "Status", "status": {"equals": ["In Progress", "Review"]}}
 filter = {"property": "Status", "status": {"does_not_equal": "Done"}}
 filter = {"property": "Status", "status": {"does_not_equal": ["Done", "Archived"]}}
 
+# Group equals. On 2026-12-01, equals matches option names only.
+filter = {"property": "Status", "status": {"group_equals": "In progress"}}
+filter = {"property": "Status", "status": {"group_does_not_equal": "Complete"}}
+
 # Is empty
 filter = {"property": "Workflow", "status": {"is_empty": True}}
 

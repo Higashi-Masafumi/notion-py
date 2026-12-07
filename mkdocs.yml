@@ -65,6 +65,7 @@ nav:
       - Users: api/users.md
       - Comments: api/comments.md
       - Search: api/search.md
+      - OAuth: api/oauth.md
   - Type Reference:
       - Overview: types/index.md
       - Blocks: types/blocks.md

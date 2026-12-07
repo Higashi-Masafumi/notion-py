@@ -12,7 +12,7 @@ A type-safe Python client library for the Notion API, built with Pydantic v2.
 
 - **Type-Safe**: Complete type definitions using Pydantic v2
 - **Async-First**: Built on httpx for async/await support
-- **API 2026-03-11**: Latest Notion API with `position`, `in_trash`, and `meeting_notes`
+- **API 2026-12-01**: Latest Notion API. Lists return title properties unless `filter_properties` is set, and markdown defaults to Notion-flavored Markdown
 - **Comprehensive**: All blocks, properties, filters, and request types
 - **Domain Mapping**: Built-in mapper for converting to domain models
 
@@ -31,9 +31,10 @@ from notion_py_client import NotionAsyncClient
 async def main():
     client = NotionAsyncClient(auth="your_NOTION_API_TOKEN")
 
-    # Query a data source (API 2026-03-11)
+    # Query a data source (API 2026-12-01)
     response = await client.dataSources.query(
-        data_source_id="your_data_source_id"
+        data_source_id="your_data_source_id",
+        filter_properties=["title", "Status"],
     )
 
     for page in response.results:
@@ -42,17 +43,19 @@ async def main():
 asyncio.run(main())
 ```
 
-## Notion API 2026-03-11
+## Notion API 2026-12-01
 
-This library supports the latest Notion API version `2026-03-11`, including:
+This library sends Notion-Version `2026-12-01` by default:
 
-- **Current breaking changes**: `position`, `in_trash`, and `meeting_notes`
-- **Markdown APIs**: create, read, and update page content as markdown
-- **Comments**: create/update comments with rich text or inline markdown, plus delete support
-- **Meeting notes**: query AI meeting notes through `blocks.meetingNotes.query()`
-- **Custom emojis**: `customEmojis.list()` support
-- **Pagination status**: exposes `request_status` on list responses
-- **DataSources**: Continued support for the 2025-09-03 data model split
+- **List properties**: Search and Query a data source return only each page's title unless you pass `filter_properties`
+- **Status filters**: `equals` and `does_not_equal` match option names. Use `group_equals` and `group_does_not_equal` for groups
+- **Markdown**: Notion-flavored Markdown (`v2`) is the default. `markdown_version: "v1"` is rejected, and `replace_content_range` is no longer a command
+- **Markdown insert**: use `position` `after_content` or `before_content`. The deprecated `after` string is an anchor for the start of one block
+- **Person names**: `name` is `null` when a person has no name
+- **One-entry limits**: a page write that sends more than one file or person to a property limited to one returns `validation_error`
+- **Table cells**: table blocks include a read-only `merged_cells` array
+- **Token rotation**: `oauth_exchange_token()` exchanges an internal connection token
+- **Earlier changes still in effect**: `position`, `in_trash`, `meeting_notes`, markdown page APIs, comments, custom emojis, and the 2025-09-03 data source model
 
 ### DataSources vs Databases
 

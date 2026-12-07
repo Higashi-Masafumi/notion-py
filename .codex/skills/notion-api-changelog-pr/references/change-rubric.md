@@ -44,13 +44,15 @@ Use `no-op` when the repo already supports the capability well enough or the cha
 
 ## Known Notion API signals
 
-The latest breaking upgrade guide verified for this skill is `2026-03-11`.
+The latest breaking upgrade guide verified for this skill is `2026-12-01`.
 
 Its required current-spec actions are:
 
-- replace `after` with `position`
-- replace `archived` with `in_trash`
-- replace `transcription` with `meeting_notes`
+- pass `filter_properties` on Search and Query a data source, or accept title-only page properties
+- use `group_equals` and `group_does_not_equal` for status groups; `equals` matches option names only
+- treat Notion-flavored Markdown (`v2`) as the default and do not send `v1` or `replace_content_range`
+- use `after_content` and `before_content` anchors for markdown insert positions
+- keep earlier `2026-03-11` renames: `position`, `in_trash`, and `meeting_notes`
 
 High-likelihood bounded additions to watch:
 

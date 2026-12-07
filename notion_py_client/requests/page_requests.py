@@ -5,7 +5,7 @@ Page作成・更新用のリクエストパラメータ型定義。
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, StrictBool, model_validator
+from pydantic import BaseModel, Field, StrictBool, StrictStr, model_validator
 
 from ..models.parent import DataSourceParent, NotionParent, PageParent
 from .common import (
@@ -83,6 +83,11 @@ class UpdatePageParameters(BaseModel):
 class MovePageParameters(BaseModel):
     """Move a page to a new parent (POST /pages/{page_id}/move).
 
+    ``missing_properties`` applies when the new parent is a data source.
+    ``add`` (the default on the server) adds supported properties that have
+    values when the connection can edit the destination schema. ``omit`` skips
+    adding properties.
+
     Examples:
         >>> params = MovePageParameters(
         ...     page_id="page-id-here",
@@ -92,6 +97,7 @@ class MovePageParameters(BaseModel):
 
     page_id: IdRequest
     parent: PageParent | DataSourceParent
+    missing_properties: Literal["add", "omit"] | None = None
 
 
 class MarkdownContentUpdateRequest(BaseModel):
@@ -133,17 +139,52 @@ class ReplaceContentMarkdownCommand(BaseModel):
 
 
 class MarkdownInsertPositionRequest(BaseModel):
-    """Explicit insertion target for markdown insert_content."""
+    """Where ``insert_content`` places new markdown.
 
-    type: Literal["start", "end"]
+    ``start`` and ``end`` take no anchor. ``after_content`` inserts after the
+    block where the anchor ends, at that block's nesting level, so an anchor
+    on a parent inserts after its children. ``before_content`` inserts before
+    the block where the anchor starts. The anchor must match exactly one place
+    and begin where a block begins, including its leading Markdown syntax.
+    Anchored positions use Notion-flavored Markdown, which is the default on
+    Notion-Version ``2026-12-01``.
+    """
+
+    type: Literal["start", "end", "after_content", "before_content"]
+    anchor: StrictStr | None = None
+
+    @model_validator(mode="after")
+    def validate_anchor(self) -> "MarkdownInsertPositionRequest":
+        anchored = self.type in {"after_content", "before_content"}
+        if anchored and not self.anchor:
+            raise ValueError(
+                "anchor is required when position type is after_content or before_content"
+            )
+        if not anchored and self.anchor is not None:
+            raise ValueError(
+                "anchor is only valid for after_content and before_content"
+            )
+        return self
 
 
 class InsertContentMarkdownRequest(BaseModel):
-    """Insert markdown content into a page."""
+    """Insert markdown content into a page.
+
+    ``after`` is deprecated. Prefer ``position`` with ``after_content``.
+    On Notion-Version ``2026-12-01``, ``after`` is an ``after_content`` anchor:
+    it must match the start of exactly one block, and ``...`` is literal text.
+    It cannot be combined with ``position``.
+    """
 
     content: str
     position: MarkdownInsertPositionRequest | None = None
-    after: str | None = None
+    after: str | None = Field(
+        default=None,
+        description=(
+            "Deprecated after_content anchor. Prefer position type after_content. "
+            "On 2026-12-01 this must match the start of one block."
+        ),
+    )
 
     @model_validator(mode="after")
     def validate_insert_target(self) -> "InsertContentMarkdownRequest":
@@ -160,25 +201,8 @@ class InsertContentMarkdownCommand(BaseModel):
     allow_async: StrictBool | None = None
 
 
-class ReplaceContentRangeMarkdownRequest(BaseModel):
-    """Legacy replace_content_range markdown command."""
-
-    content: str
-    content_range: str
-    allow_deleting_content: StrictBool | None = None
-
-
-class ReplaceContentRangeMarkdownCommand(BaseModel):
-    """PATCH /pages/{page_id}/markdown with replace_content_range."""
-
-    type: Literal["replace_content_range"] = "replace_content_range"
-    replace_content_range: ReplaceContentRangeMarkdownRequest
-    allow_async: StrictBool | None = None
-
-
 PageMarkdownCommand = (
     UpdateContentMarkdownCommand
     | ReplaceContentMarkdownCommand
     | InsertContentMarkdownCommand
-    | ReplaceContentRangeMarkdownCommand
 )

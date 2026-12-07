@@ -51,12 +51,29 @@ class LinkToPageContent(BaseModel):
     comment_id: StrictStr | None = Field(None, description="コメントID")
 
 
+class TableMergedCell(BaseModel):
+    """結合セル。読み取り専用。
+
+    位置は 0 始まりで、テーブルの表示順（``table_row`` とその ``cells``）に対応する。
+    内容は左上セルにあり、結合が覆う残りのセルは空になる。
+    """
+
+    row_index: StrictInt = Field(..., ge=0, description="結合範囲の左上セルの行")
+    column_index: StrictInt = Field(..., ge=0, description="結合範囲の左上セルの列")
+    row_span: StrictInt = Field(..., ge=1, description="結合が占める行数")
+    column_span: StrictInt = Field(..., ge=1, description="結合が占める列数")
+
+
 class TableContent(BaseModel):
     """テーブルコンテンツ"""
 
     has_column_header: StrictBool = Field(..., description="列ヘッダーの有無")
     has_row_header: StrictBool = Field(..., description="行ヘッダーの有無")
     table_width: StrictInt = Field(..., description="テーブルの幅")
+    merged_cells: list[TableMergedCell] = Field(
+        ...,
+        description="結合セル。行、列の順。結合がないときは空配列。読み取り専用。",
+    )
 
 
 class TableRowContent(BaseModel):

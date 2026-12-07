@@ -488,7 +488,8 @@ table = TableBlock(
     table={
         "table_width": 3,
         "has_column_header": True,
-        "has_row_header": False
+        "has_row_header": False,
+        "merged_cells": []
     },
     has_children=True,
     # ... base fields

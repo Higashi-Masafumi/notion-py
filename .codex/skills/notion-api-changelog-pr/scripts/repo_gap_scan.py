@@ -88,20 +88,20 @@ def ensure_repo(repo_root: Path) -> tuple[bool, str]:
 
 
 def classify_version_support(repo_root: Path) -> CheckResult:
-    old_matches = any_match(repo_root, [r"default_notion_version\s*=\s*\"2025-09-03\""])
-    new_matches = any_match(repo_root, [r"2026-03-11", r"notionVersion:\s*\"2026-03-11\""])
+    old_matches = any_match(repo_root, [r"default_notion_version\s*=\s*\"2026-03-11\""])
+    new_matches = any_match(repo_root, [r"default_notion_version\s*=\s*\"2026-12-01\""])
     if old_matches and not new_matches:
         classification = "auto-fix"
-        summary = "Repo still defaults to or documents 2025-09-03 without any visible 2026-03-11 support."
+        summary = "Repo still defaults to 2026-03-11."
     elif new_matches:
         classification = "no-op"
-        summary = "Repo already mentions 2026-03-11 support somewhere; verify whether the latest spec is implemented consistently."
+        summary = "Repo defaults to 2026-12-01."
     else:
         classification = "auto-fix"
-        summary = "No visible 2026-03-11 support markers were found."
+        summary = "No visible 2026-12-01 default version was found."
     return CheckResult(
         check_id="version-support",
-        title="2026-03-11 version support",
+        title="2026-12-01 version support",
         classification=classification,
         summary=summary,
         rationale="The latest breaking API version should become the implementation target for current-spec PRs.",

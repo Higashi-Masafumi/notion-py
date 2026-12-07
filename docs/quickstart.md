@@ -25,7 +25,7 @@ client = NotionAsyncClient(
     auth="secret_xxx",
     options={
         "timeout_ms": 30000,
-        "notion_version": "2026-03-11"
+        "notion_version": "2026-12-01"
     }
 )
 ```
@@ -135,7 +135,7 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
 
 ## Understanding the 2025-09-03 Data Model Changes
 
-The key concept change introduced in API 2025-09-03 remains relevant in 2026-03-11:
+The key concept change introduced in API 2025-09-03 remains relevant in 2026-12-01:
 
 **Old API (before 2025-09-03)**:
 

@@ -25,6 +25,7 @@ async def query(
     sorts: list[DatabaseQuerySort] | None = None,
     start_cursor: str | None = None,
     page_size: int | None = None,
+    filter_properties: list[str] | None = None,
     auth: AuthParam | None = None
 ) -> QueryDataSourceResponse
 ```
@@ -36,6 +37,7 @@ async def query(
 - `sorts` (optional): Sort criteria (`list[DatabaseQuerySort]`)
 - `start_cursor` (optional): Pagination cursor
 - `page_size` (optional): Results per page (max 100)
+- `filter_properties` (optional): Property names or IDs to return, sent as repeated query parameters. On Notion-Version `2026-12-01`, omitting this returns only the title property. A name or ID that is not in the schema returns `validation_error`. Include the title when you need it. Synced pages also return `_external_object_url` only when it is listed here
 
 **Returns**: `QueryDataSourceResponse` with:
 

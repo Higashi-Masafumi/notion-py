@@ -116,6 +116,7 @@ class SearchParameters(TypedDict, total=False):
     sort: NotRequired[dict[str, str]]
     start_cursor: NotRequired[str]
     page_size: NotRequired[int]
+    filter_properties: NotRequired[list[str]]
 
 
 # ========== Page API Types ==========
