@@ -159,12 +159,21 @@ property: PeopleProperty = {
             "type": "person",
             "name": "John Doe",
             "avatar_url": "https://..."
+        },
+        {
+            "object": "group",
+            "id": "group_id",
+            "name": "Engineering"
         }
     ]
 }
 
-# Access values
-assignees = [person.name for person in property.people]
+# Check object before reading user-only fields such as type or person
+for entry in property.people:
+    if entry.object == "group":
+        print(entry.name)
+    elif getattr(entry, "type", None) in ("person", "bot"):
+        print(entry.name)
 ```
 
 ### FilesProperty

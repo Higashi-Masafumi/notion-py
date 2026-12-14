@@ -1,6 +1,11 @@
 """Unit tests for webhook signature verification helpers."""
 
-from notion_py_client.utils import sign_webhook_payload, verify_webhook_signature
+from notion_py_client.models.user import Group, PartialUser, PersonUser
+from notion_py_client.utils import (
+    is_full_user,
+    sign_webhook_payload,
+    verify_webhook_signature,
+)
 
 
 class TestWebhookSignature:
@@ -62,3 +67,22 @@ class TestWebhookSignature:
         assert not verify_webhook_signature(
             body="{}", signature="sha256=ééé", verification_token="token"
         )
+
+
+class TestIsFullUser:
+    """is_full_user accepts permission groups and rejects them."""
+
+    def test_person_user_is_full(self):
+        user = PersonUser(id="user_123", name="Ada", person={"email": "ada@example.com"})
+
+        assert is_full_user(user) is True
+
+    def test_partial_user_is_not_full(self):
+        assert is_full_user(PartialUser(id="user_123")) is False
+        assert is_full_user({"object": "user", "id": "user_123"}) is False
+
+    def test_permission_group_is_not_full_user(self):
+        group = Group(id="group_123", name="Engineering")
+
+        assert is_full_user(group) is False
+        assert is_full_user({"object": "group", "id": "group_123", "name": "Engineering"}) is False

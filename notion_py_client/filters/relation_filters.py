@@ -10,6 +10,10 @@ type PeoplePropertyFilter =
   | { does_not_contain: IdRequest }
   | ExistencePropertyFilter
 
+People プロパティの contains / does_not_contain はユーザー、ボット、
+権限グループの ID を受け付ける。created_by と last_edited_by は同じ
+フィルター型だが、ユーザーとボットだけに一致する。
+
 type RelationPropertyFilter =
   | { contains: IdRequest }
   | { does_not_contain: IdRequest }
@@ -27,11 +31,12 @@ from .base_filters import ExistencePropertyFilter
 
 
 class PeopleFilterContains(TypedDict):
-    """Peopleが含む
+    """Peopleが含む。値はユーザー、ボット、または権限グループのID。
 
     Examples:
         ```python
         filter: PeopleFilterContains = {"contains": "user-id-123"}
+        filter: PeopleFilterContains = {"contains": "group-id-456"}
         ```
     """
 

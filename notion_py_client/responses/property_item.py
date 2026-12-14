@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictStr
 from ..models.date_info import DateInfo
 from ..models.file import FileWithName
 from ..models.rich_text_item import RichTextItem
-from ..models.user import PartialUser, User
+from ..models.user import Group, PartialUser, User
 from ..properties.rollup_property import Rollup
 from ..models.formula import FormulaResult
 from ..models.unique_id import UniqueId
@@ -127,7 +127,7 @@ class RichTextPropertyItem(_BasePropertyItem):
 
 class PeoplePropertyItem(_BasePropertyItem):
     type: Literal["people"]
-    people: PartialUser | User
+    people: PartialUser | User | Group
 
 
 class RelationPropertyItem(_BasePropertyItem):

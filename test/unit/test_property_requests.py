@@ -296,6 +296,23 @@ class TestPeoplePropertyRequest:
         assert len(result["people"]) == 1
         assert result["people"][0]["id"] == "user-123"
 
+    def test_create_people_request_with_group(self):
+        """People values can assign a permission group by ID."""
+        request = PeoplePropertyRequest(
+            people=[
+                PartialUserObjectRequest(id="user-123"),
+                {"object": "group", "id": "group-456", "name": "Engineering"},
+            ]
+        )
+
+        result = request.model_dump(by_alias=True, exclude_none=True)
+
+        assert result["people"][1] == {
+            "object": "group",
+            "id": "group-456",
+            "name": "Engineering",
+        }
+
     def test_create_multiple_people_request(self):
         """Test creating a people property request with multiple users."""
         request = PeoplePropertyRequest(

@@ -1771,7 +1771,7 @@ export type RichTextPropertyItemObjectResponse = {
 
 export type PeoplePropertyItemObjectResponse = {
   type: "people"
-  people: PartialUserObjectResponse | UserObjectResponse
+  people: PartialUserObjectResponse | UserObjectResponse | GroupObjectResponse
   object: "property_item"
   id: string
 }

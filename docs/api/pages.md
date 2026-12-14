@@ -318,7 +318,7 @@ async def properties.retrieve(
 - `start_cursor` (optional): Pagination cursor
 - `page_size` (optional): Results per page
 
-**Returns**: Property item object
+**Returns**: Property item object. A paginated `people` property lists users and permission groups in `results`. Each `people` value has `object` `"user"` or `"group"`.
 
 **Example**:
 

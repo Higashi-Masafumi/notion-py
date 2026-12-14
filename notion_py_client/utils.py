@@ -169,14 +169,21 @@ def is_full_page_or_data_source(
     return is_full_page(response)
 
 
-from .models.user import PartialUser, User  # type: ignore
+from .models.user import Group, PartialUser, User  # type: ignore
 
 
 def is_full_user(
-    response: PartialUser | User | Mapping[str, Any] | Any,
+    response: PartialUser | User | Group | Mapping[str, Any] | Any,
 ) -> TypeGuard[User]:
-    """Type guard: full User object (has `type`)."""
-    return _get_attr(response, "type") in ("person", "bot")
+    """Type guard: full User object.
+
+    True when ``object`` is ``user`` and ``type`` is ``person`` or ``bot``.
+    Permission groups (``object`` is ``group``) return False.
+    """
+    return _get_attr(response, "object") == "user" and _get_attr(response, "type") in (
+        "person",
+        "bot",
+    )
 
 
 def is_full_comment(response: Mapping[str, Any] | Any) -> TypeGuard[Mapping[str, Any]]:
