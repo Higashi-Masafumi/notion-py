@@ -129,7 +129,7 @@ class PropertyFilterDate(TypedDict):
 
 
 class PropertyFilterPeople(TypedDict):
-    """Peopleプロパティフィルター"""
+    """Peopleプロパティフィルター。contains は権限グループIDも受け付ける。"""
 
     property: str
     people: PeoplePropertyFilter
@@ -177,7 +177,7 @@ class PropertyFilterRelation(TypedDict):
 
 
 class PropertyFilterCreatedBy(TypedDict):
-    """作成者プロパティフィルター"""
+    """作成者プロパティフィルター。ユーザーとボットだけに一致する。"""
 
     property: str
     created_by: PeoplePropertyFilter
@@ -193,7 +193,7 @@ class PropertyFilterCreatedTime(TypedDict):
 
 
 class PropertyFilterLastEditedBy(TypedDict):
-    """最終編集者プロパティフィルター"""
+    """最終編集者プロパティフィルター。ユーザーとボットだけに一致する。"""
 
     property: str
     last_edited_by: PeoplePropertyFilter

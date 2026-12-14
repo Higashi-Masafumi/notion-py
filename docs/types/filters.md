@@ -202,11 +202,14 @@ or_filter = create_or_filter(
 
 ### PeoplePropertyFilter
 
-Filter people properties.
+Filter people properties. `contains` and `does_not_contain` accept a user ID, a bot ID, or a permission group ID. `created_by` and `last_edited_by` use the same filter shape and match users and bots only.
 
 ```python
-# Contains
+# Contains a user
 filter = {"property": "Assignee", "people": {"contains": "user_id_123"}}
+
+# Contains a permission group
+filter = {"property": "Assignee", "people": {"contains": "group_id_789"}}
 
 # Does not contain
 filter = {"property": "Collaborators", "people": {"does_not_contain": "user_id_456"}}

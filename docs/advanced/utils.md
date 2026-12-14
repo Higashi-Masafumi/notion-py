@@ -9,6 +9,7 @@ from notion_py_client.utils import (
     is_full_page,
     is_full_block,
     is_full_page_or_data_source,
+    is_full_user,
     is_text_rich_text_item_response,
     is_equation_rich_text_item_response,
     is_mention_rich_text_item_response,
@@ -64,6 +65,7 @@ Helpers to quickly check object kinds from mixed results (e.g., search or data s
 - `is_full_page(obj)` — True if a full page (has `url`).
 - `is_full_block(obj)` — True if a block (has `type`).
 - `is_full_page_or_data_source(obj)` — True if page or data source.
+- `is_full_user(obj)` — True if `object` is `user` and `type` is `person` or `bot`. Permission groups return False.
 - `is_text_rich_text_item_response(item)` — True if rich text `type == "text"`.
 - `is_equation_rich_text_item_response(item)` — `type == "equation"`.
 - `is_mention_rich_text_item_response(item)` — `type == "mention"`.

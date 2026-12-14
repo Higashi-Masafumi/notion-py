@@ -308,7 +308,89 @@ class TestPeoplePropertyItem:
         result = adapter.validate_python(data)
 
         assert isinstance(result, PeoplePropertyItem)
+        assert result.people.object == "user"
         assert result.people.id == "user_123"
+
+    def test_parse_people_property_item_full_user(self):
+        """A full user stays a person, including when groups are also valid."""
+        data = {
+            "object": "property_item",
+            "id": "prop_people",
+            "type": "people",
+            "people": {
+                "object": "user",
+                "id": "user_123",
+                "type": "person",
+                "name": "Ada",
+                "avatar_url": None,
+                "person": {"email": "ada@example.com"},
+            },
+        }
+
+        result = TypeAdapter(PropertyItemObject).validate_python(data)
+
+        assert isinstance(result, PeoplePropertyItem)
+        assert result.people.object == "user"
+        assert result.people.type == "person"
+        assert result.people.name == "Ada"
+
+    def test_parse_people_property_item_group(self):
+        """Permission groups are returned on people property items."""
+        data = {
+            "object": "property_item",
+            "id": "prop_people",
+            "type": "people",
+            "people": {
+                "object": "group",
+                "id": "group_123",
+                "name": "Engineering",
+            },
+        }
+
+        result = TypeAdapter(PropertyItemObject).validate_python(data)
+
+        assert isinstance(result, PeoplePropertyItem)
+        assert result.people.object == "group"
+        assert result.people.id == "group_123"
+        assert result.people.name == "Engineering"
+
+    def test_parse_people_property_item_list_with_group(self):
+        """Paginated people results can mix users and permission groups."""
+        data = {
+            "object": "list",
+            "next_cursor": None,
+            "has_more": False,
+            "type": "property_item",
+            "property_item": {
+                "type": "property_item",
+                "next_url": None,
+                "id": "prop_people",
+            },
+            "results": [
+                {
+                    "object": "property_item",
+                    "id": "prop_people",
+                    "type": "people",
+                    "people": {"object": "user", "id": "user_123"},
+                },
+                {
+                    "object": "property_item",
+                    "id": "prop_people",
+                    "type": "people",
+                    "people": {
+                        "object": "group",
+                        "id": "group_123",
+                        "name": None,
+                    },
+                },
+            ],
+        }
+
+        result = PropertyItemListResponse.model_validate(data)
+
+        assert result.results[0].people.object == "user"
+        assert result.results[1].people.object == "group"
+        assert result.results[1].people.name is None
 
 
 class TestPropertyItemListResponse:
