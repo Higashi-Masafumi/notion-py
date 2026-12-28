@@ -94,6 +94,12 @@ params = UpdatePageParameters(
     page_id="page_abc123",
     in_trash=True
 )
+
+# Archive a page
+params = UpdatePageParameters(
+    page_id="page_abc123",
+    is_archived=True
+)
 ```
 
 ### MovePageParameters

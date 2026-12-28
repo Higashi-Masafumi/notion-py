@@ -71,6 +71,7 @@ class TestNotionPage:
             "last_edited_by": {"object": "user", "id": "user_123"},
             "parent": {"type": "page_id", "page_id": "parent_123"},
             "in_trash": True,
+            "is_archived": True,
             "is_locked": False,
             "properties": {},
             "icon": {
@@ -86,6 +87,7 @@ class TestNotionPage:
         result = NotionPage.model_validate(data)
 
         assert result.in_trash is True
+        assert result.is_archived is True
         assert result.icon is not None
         assert result.icon.type == IconType.ICON
         assert result.icon.icon is not None

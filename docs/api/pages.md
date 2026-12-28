@@ -146,6 +146,7 @@ async def update(
 - `params.template` (optional): Apply a default or specific template
 - `params.erase_content` (optional): Clear existing block children before applying updates
 - `params.in_trash` (optional): Trash status
+- `params.is_archived` (optional): Archive or unarchive the page
 
 **Returns**: Updated `NotionPage`
 
@@ -515,6 +516,15 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
 
     page = await client.pages.update(params)
     print(f"In trash: {page.in_trash}")
+
+    # Archive a page without moving it to trash
+    params = UpdatePageParameters(
+        page_id="page_abc123",
+        is_archived=True
+    )
+
+    page = await client.pages.update(params)
+    print(f"Archived: {page.is_archived}")
 ```
 
 ## Common Patterns
@@ -576,6 +586,7 @@ page: NotionPage = {
     "last_edited_by": {...},
     "parent": {...},
     "in_trash": false,
+    "is_archived": false,
     "icon": {...},
     "cover": {...},
     "properties": {

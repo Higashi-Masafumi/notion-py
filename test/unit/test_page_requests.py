@@ -19,6 +19,14 @@ class TestUpdatePageParameters:
 
         assert payload["in_trash"] is True
 
+    def test_is_archived_serializes(self):
+        params = UpdatePageParameters(page_id="page_123", is_archived=True)
+
+        payload = params.model_dump(exclude_none=True, by_alias=True)
+
+        assert payload["is_archived"] is True
+        assert "in_trash" not in payload
+
     def test_template_and_erase_content_serialize(self):
         params = UpdatePageParameters(
             page_id="page_123",
