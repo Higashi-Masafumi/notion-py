@@ -1036,6 +1036,7 @@ class _DataSourcesAPI:
         sorts: list[DatabaseQuerySort] | None = None,
         start_cursor: str | None = None,
         page_size: int | None = None,
+        archive_status: Literal["active", "archived", "all"] | None = None,
         auth: AuthParam | None = None,
     ) -> QueryDataSourceResponse:
         """
@@ -1074,6 +1075,8 @@ class _DataSourcesAPI:
                 - `[{"timestamp": "created_time", "direction": "descending"}]`
             start_cursor: ページネーション用カーソル
             page_size: 取得件数（最大100）
+            archive_status: アーカイブ状態の選択。`active`（既定）、`archived`、`all`。
+                ゴミ箱のページは含まれない。ページネーション中は同じ値を使う
             auth: 認証トークン（オプション）
 
         Returns:
@@ -1126,14 +1129,22 @@ class _DataSourcesAPI:
             IDE補完を活用するには、型安全な`create_and_filter()`などのヘルパー関数を使用してください。
             公式ドキュメント: https://developers.notion.com/reference/post-database-query
         """
+        if archive_status is not None and archive_status not in (
+            "active",
+            "archived",
+            "all",
+        ):
+            raise ValueError('archive_status must be "active", "archived", or "all"')
+
         body = pick(
             {
                 "filter": filter,
                 "sorts": sorts,
                 "start_cursor": start_cursor,
                 "page_size": page_size,
+                "archive_status": archive_status,
             },
-            ["filter", "sorts", "start_cursor", "page_size"],
+            ["filter", "sorts", "start_cursor", "page_size", "archive_status"],
         )
         response = await self._c.request(
             path=f"data_sources/{data_source_id}/query",

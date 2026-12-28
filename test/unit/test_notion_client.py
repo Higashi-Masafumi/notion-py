@@ -529,3 +529,64 @@ class TestMeetingNotesAPI:
         }
         assert isinstance(result.results[0], MeetingNotesBlock)
         assert result.results[0].parent["type"] == "agent_id"
+
+
+class TestDataSourceQueryArchiveStatus:
+    """Test archive_status on data source queries."""
+
+    @pytest.mark.asyncio
+    async def test_query_sends_archive_status_in_body(self):
+        client = NotionAsyncClient(auth="test-token")
+        captured: dict = {}
+
+        async def fake_request(*, path, method, body=None, auth=None, **kwargs):
+            captured["path"] = path
+            captured["method"] = method
+            captured["body"] = body
+            return {
+                "object": "list",
+                "results": [],
+                "next_cursor": None,
+                "has_more": False,
+            }
+
+        client.request = fake_request  # type: ignore[method-assign]
+
+        await client.dataSources.query(
+            data_source_id="ds_123",
+            archive_status="all",
+        )
+
+        assert captured["path"] == "data_sources/ds_123/query"
+        assert captured["method"] == "post"
+        assert captured["body"] == {"archive_status": "all"}
+
+    @pytest.mark.asyncio
+    async def test_query_omits_archive_status_when_unset(self):
+        client = NotionAsyncClient(auth="test-token")
+        captured: dict = {}
+
+        async def fake_request(*, path, method, body=None, auth=None, **kwargs):
+            captured["body"] = body
+            return {
+                "object": "list",
+                "results": [],
+                "next_cursor": None,
+                "has_more": False,
+            }
+
+        client.request = fake_request  # type: ignore[method-assign]
+
+        await client.dataSources.query(data_source_id="ds_123")
+
+        assert captured["body"] == {}
+
+    @pytest.mark.asyncio
+    async def test_query_rejects_unknown_archive_status(self):
+        client = NotionAsyncClient(auth="test-token")
+
+        with pytest.raises(ValueError, match="archive_status"):
+            await client.dataSources.query(
+                data_source_id="ds_123",
+                archive_status="trash",  # type: ignore[arg-type]
+            )

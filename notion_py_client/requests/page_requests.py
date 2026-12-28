@@ -78,6 +78,7 @@ class UpdatePageParameters(BaseModel):
     erase_content: StrictBool | None = None
     is_locked: StrictBool | None = None
     in_trash: StrictBool | None = None
+    is_archived: StrictBool | None = None
 
 
 class MovePageParameters(BaseModel):

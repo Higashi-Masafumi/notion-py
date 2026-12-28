@@ -25,6 +25,7 @@ async def query(
     sorts: list[DatabaseQuerySort] | None = None,
     start_cursor: str | None = None,
     page_size: int | None = None,
+    archive_status: Literal["active", "archived", "all"] | None = None,
     auth: AuthParam | None = None
 ) -> QueryDataSourceResponse
 ```
@@ -36,6 +37,7 @@ async def query(
 - `sorts` (optional): Sort criteria (`list[DatabaseQuerySort]`)
 - `start_cursor` (optional): Pagination cursor
 - `page_size` (optional): Results per page (max 100)
+- `archive_status` (optional): `active` (default), `archived`, or `all`. Applied before filters, sorts, and pagination. Trashed pages stay excluded. Use the same value on every page of a paginated query.
 
 **Returns**: `QueryDataSourceResponse` with:
 
@@ -50,6 +52,7 @@ async def query(
 from notion_py_client import NotionAsyncClient
 from notion_py_client.filters import FilterCondition, create_and_filter
 from notion_py_client.api_types import DatabaseQuerySort
+from notion_py_client.responses.page import NotionPage
 
 async with NotionAsyncClient(auth="secret_xxx") as client:
     # Basic query
@@ -75,6 +78,15 @@ async with NotionAsyncClient(auth="secret_xxx") as client:
         data_source_id="ds_abc123",
         sorts=[{"property": "Created", "direction": "descending"}]
     )
+
+    # Include archived pages as well as active pages
+    response = await client.dataSources.query(
+        data_source_id="ds_abc123",
+        archive_status="all",
+    )
+    for page in response.results:
+        if isinstance(page, NotionPage):
+            print(page.id, page.is_archived)
 ```
 
 ### retrieve
